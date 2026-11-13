@@ -415,11 +415,13 @@ class Ui
 			$criteria = Api\Cache::getSession('aiassistant', 'list');
 			if (!is_array($criteria))
 			{
-				$msg = lang('Could not determine the current selection, please try again.');
+				$msg = lang('Could not determine the current selection. Nothing was changed, please reload the list and try again.');
 				return false;
 			}
 			@set_time_limit(0);
 			$selected = array_column($bo->search($criteria, 0, 0), 'history_id');
+			// refuse to act on a different number of entries than the list showed the user
+			Api\Etemplate\Widget\Nextmatch::checkSelectAllCount($select_all, count($selected));
 		}
 		
 		switch ($action)
@@ -492,7 +494,7 @@ class Ui
 		}
 		$success = $failed = 0;
 		$action_msg = $msg = '';
-		if ($this->action($action, $selected, $all_selected, $success, $failed, $action_msg, 'nm', $msg))
+		if (($done = $this->action($action, $selected, $all_selected, $success, $failed, $action_msg, 'nm', $msg)))
 		{
 			$msg = lang('%1 conversations %2', $success, lang($action_msg)).
 				($failed ? ' '.lang('%1 failed', $failed) : '');
@@ -510,7 +512,8 @@ class Ui
 		$single = !$all_selected && count($selected) === 1;
 		Api\Json\Response::get()->call('egw.refresh', $msg, 'aiassistant',
 			$single ? $selected[0] : null, $single ? 'delete' : null, 'aiassistant', null, null,
-			$failed ? 'error' : 'success');
+			// a refusal fails nothing, as it does nothing, but is no success either
+			$failed || !$done ? 'error' : 'success');
 	}
 
 	/**
@@ -559,7 +562,9 @@ class Ui
 			),
 		);
 
-		return $actions;
+		// with "select all" action() expands the selection itself from the list's query, so the
+		// client does not have to fetch the ids of all rows first
+		return Api\Etemplate\Widget\Nextmatch::flagServerSelectAll($actions, ['javaScript:app.aiassistant.ajax_action']);
 	}
 
 	/**

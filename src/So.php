@@ -170,7 +170,7 @@ class So
 		if (!empty($criteria['search']))
 		{
 			$search = $this->db->quote('%' . $criteria['search'] . '%');
-			$where[] = "(message_content LIKE $search OR conversation_title LIKE $search)";
+			$where[] = Api\Db\SqlFragment::raw("(message_content LIKE $search OR conversation_title LIKE $search)");
 		}
 		
 		if (!empty($criteria['account_id']))
@@ -187,12 +187,12 @@ class So
 		{
 			if (is_array($criteria['created']))
 			{
-				$where[] = 'created BETWEEN ' . $this->db->quote($criteria['created'][0], 'datetime') .
-					' AND ' . $this->db->quote($criteria['created'][1], 'datetime');
+				$where[] = Api\Db\SqlFragment::raw('created BETWEEN ' . $this->db->quote($criteria['created'][0], 'datetime') .
+					' AND ' . $this->db->quote($criteria['created'][1], 'datetime'));
 			}
 			else
 			{
-				$where[] = 'created >= ' . $this->db->quote($criteria['created'], 'datetime');
+				$where[] = Api\Db\SqlFragment::raw('created >= ' . $this->db->quote($criteria['created'], 'datetime'));
 			}
 		}
 
