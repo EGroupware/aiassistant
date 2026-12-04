@@ -1368,6 +1368,8 @@ class Bo
 	{
 		$criteria = array(
 			'search' => $pattern,
+			// conversations are personal: only the current user's own
+			'account_id' => $GLOBALS['egw_info']['user']['account_id'],
 		);
 		
 		$limit = $options['limit'] ?? 10;
@@ -1390,8 +1392,16 @@ class Bo
 	 */
 	public function link_title($id)
 	{
-		$conversation = $this->read($id);
-		return $conversation ? $this->get_conversation_title($conversation) : '';
+		if (!($conversation = $this->read($id)))
+		{
+			return '';
+		}
+		// conversations are personal: false (no permission) for anyone else's
+		if ((int)$conversation['account_id'] !== (int)$GLOBALS['egw_info']['user']['account_id'])
+		{
+			return false;
+		}
+		return $this->get_conversation_title($conversation);
 	}
 
 	/**
